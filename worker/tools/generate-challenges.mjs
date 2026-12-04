@@ -37,7 +37,7 @@ const readFixture = (dir, file) => JSON.parse(readFileSync(`${dir}/${file}`, "ut
 function webappEntries() {
   // treasury-state, quote, jit, invest, health and governance are free since 2026-09-27: they have no
   // challenge and their routing rules must be deleted BEFORE this module is regenerated and deployed.
-  const names = ["attestation", "catalog", "seal"];
+  const names = ["attestation", "catalog", "seal", "stock-dividends"];
   return names.map((name) => {
     const base = readFixture(WEBAPP, `${name}.json.json`);
     const entry = { key: `x402/${name}` };
@@ -133,6 +133,16 @@ const SOLO_POST_BODY = JSON.stringify({
   how: "POST JSON {action, input_hash, output_hash?, agent_id?, tool?, meta?} with x402 payment ($0.0045). Free demo (5/day/IP): POST https://gblin-mcp.gblin-mcp-worker.workers.dev/v1/seal-demo. Docs: /api/x402/llms.txt",
 });
 
+// Paths whose challenge exists on GET only. The other methods are not payable and receive what the
+// origin route answers: 405 with an empty body, or 400 on HEAD because the required parameter is
+// missing. The routing rule of such a path forwards only requests without its query parameters: the
+// challenge echoes the full URL and malformed parameters are refused, and both belong to the origin.
+const SOLO_GET = new Set(["x402/stock-dividends"]);
+const SOLO_GET_BAD_PARAMS = JSON.stringify({
+  error: "address must be a 20-byte hex address",
+  example: "/api/x402/stock-dividends?address=0x\\u2026",
+});
+
 export function x402StaticChallenge(request) {
   const url = new URL(request.url);
   const name = nameFromPath(url.pathname);
@@ -152,6 +162,16 @@ export function x402StaticChallenge(request) {
   if (SOLO_POST.has(name) && request.method !== "POST") {
     if (request.method === "OPTIONS") return null;
     return json(SOLO_POST_BODY, 405, { "allow": "POST", "cache-control": "public, max-age=300" });
+  }
+
+  if (SOLO_GET.has(name)) {
+    if (request.method === "OPTIONS") return null;
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response(null, { status: 405, headers: { allow: "GET, HEAD, OPTIONS" } });
+    }
+    if (request.method === "HEAD" || url.search !== "") {
+      return json(SOLO_GET_BAD_PARAMS, 400, { "cache-control": "no-store" });
+    }
   }
 
   return json(withMethod(p.challenge, request.method), 402, {
