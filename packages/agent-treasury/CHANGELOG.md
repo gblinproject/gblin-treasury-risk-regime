@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 — 2026-11-06
+## 0.1.2 — 2026-12-13
 
 - `GBLIN_RISK_GATE=false` is accepted only together with the `--allow-risk-gate-off` flag, and every run with the gate disabled prints a warning on stderr. Without the flag the CLI refuses and exits with code 1.
 - A `GBLIN_MAX_EXIT_USDC` or `GBLIN_MAX_PAY_USDC` above its default cap prints a warning on stderr.
