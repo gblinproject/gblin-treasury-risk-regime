@@ -38,6 +38,10 @@ export function createX402Client(treasury: Treasury, options: TreasuryX402Option
   const signer = treasury.treasurySigner;
   const cap = parseUnits(String(options.maxPayUsdc ?? treasury.policy.maxPayUsdc), 6);
   const client = new x402Client().register(BASE_NETWORK, new ExactEvmScheme({ address: signer.address, signTypedData: (m) => signer.signTypedData(m) }));
+  // The SDK's spend controls cap every default asset at DEFAULT_MAX_AMOUNT_PER_PAYMENT. For Base USDC the
+  // cap is set to the treasury cap, so maxPayUsdc is the limit that applies in both directions; every other
+  // asset keeps the SDK defaults (other default assets capped, non-default assets refused).
+  client.setSpendControls({ allowedAssets: [{ network: BASE_NETWORK, asset: USDC, maxAmountPerPayment: cap.toString() }] });
   // Prefer Base USDC when the server offers several ways to pay.
   client.registerPolicy((_version, reqs) => {
     const preferred = reqs.filter((r) => baseUsdcAmount(r) !== null);
@@ -45,7 +49,7 @@ export function createX402Client(treasury: Treasury, options: TreasuryX402Option
   });
   client.onBeforePaymentCreation(async ({ selectedRequirements }) => {
     const amount = baseUsdcAmount(selectedRequirements);
-    if (amount === null) return; // not our asset: the scheme decides
+    if (amount === null) return; // not Base USDC: the SDK spend controls apply
     if (amount > cap) return { abort: true, reason: `The resource asks ${formatUnits(amount, 6)} USDC, above the treasury cap of ${formatUnits(cap, 6)} USDC per payment.` };
     try {
       await treasury.ensureUsdc(formatUnits(amount, 6));

@@ -56,7 +56,7 @@ npx @gblin-protocol/agent-treasury pay https://gblin.digital/api/x402/attestatio
 | `reserveUsdc` | 10 | USDC kept liquid; only the surplus above it is parked |
 | `minParkUsdc` | 5 | below this surplus nothing is parked |
 | `maxExitUsdc` | 50 | largest single refill, a guard against a runaway loop |
-| `maxPayUsdc` | 1 | largest x402 payment the client signs |
+| `maxPayUsdc` | 1 | largest x402 payment in Base USDC the client signs; it also sets the SDK spend control for Base USDC. Other assets keep the SDK spend controls: default assets capped at its default, non-default assets refused |
 | `minGasEth` | 0.0005 | parking is skipped below this ETH balance |
 | `riskGate` | true | parking waits while the market regime is `crash` or cannot be read |
 
